@@ -150,7 +150,8 @@ export default function HomeScreen() {
                 value={searchQuery.checkInDate}
                 onChange={(d) => {
                   setSearchField('checkInDate', d);
-                  if (!searchQuery.checkOutDate) {
+                  // Keep check-out valid — it must always fall after check-in.
+                  if (!searchQuery.checkOutDate || searchQuery.checkOutDate <= d) {
                     setSearchField('checkOutDate', addDaysIso(d, 3));
                   }
                 }}

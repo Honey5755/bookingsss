@@ -23,21 +23,9 @@ export default function SignupScreen() {
 
   const handleSignup = async () => {
     setError('');
-    if (!name || !email || !password || !confirmPassword) {
-      setError('Please fill in all fields');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
-    }
-
+    // Prototype: no validation — any tap creates the account.
     try {
-      await signup(email, password, name);
+      await signup(email || 'guest@stayfinder.com', password || 'password', name || 'Guest');
       router.replace('/(app)');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed');
@@ -199,7 +187,7 @@ export default function SignupScreen() {
           </View>
 
           {/* Google Button */}
-          <TouchableOpacity style={[styles.googleButton, { borderColor: BORDER_COLOR }]} disabled={isLoading}>
+          <TouchableOpacity style={[styles.googleButton, { borderColor: BORDER_COLOR }]} onPress={handleSignup} disabled={isLoading}>
             <Text style={styles.googleIcon}>🔍</Text>
             <Text style={[styles.googleText, { color: TEXT_PRIMARY }]}>Continue with Google</Text>
           </TouchableOpacity>

@@ -1,13 +1,25 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Alert } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Link, router } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 
 const BRAND_COLOR = '#FF385C';
-const TEXT_PRIMARY = '#222222';
+const BRAND_SOFT = '#FFF1F3';
+const TEXT_PRIMARY = '#1A1A1A';
 const TEXT_SECONDARY = '#717171';
-const BORDER_COLOR = '#E8E8E8';
-const BACKGROUND = '#FFFFFF';
+const TEXT_MUTED = '#9CA3AF';
+const BORDER_COLOR = '#EBEBEB';
 const SURFACE = '#F7F7F7';
 
 export default function LoginScreen() {
@@ -20,86 +32,103 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setError('');
-    if (!email || !password) {
-      setError('Please fill in all fields');
-      return;
-    }
-
+    // Prototype: no credentials required — any tap signs in.
     try {
-      await login(email, password, false);
+      await login(email || 'guest@stayfinder.com', password || 'password', false);
       router.replace('/(app)');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     }
   };
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: BACKGROUND }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.logo}>🏠</Text>
-          <Text style={[styles.title, { color: TEXT_PRIMARY }]}>Welcome back to Stayfinder</Text>
-          <Text style={[styles.subtitle, { color: TEXT_SECONDARY }]}>Sign in to your account</Text>
+  const renderField = (
+    field: 'email' | 'password',
+    label: string,
+    icon: keyof typeof Ionicons.glyphMap,
+    props: React.ComponentProps<typeof TextInput>
+  ) => {
+    const focused = focusedField === field;
+    return (
+      <View style={styles.fieldBlock}>
+        <Text style={styles.inputLabel}>{label}</Text>
+        <View style={[styles.inputRow, focused && styles.inputRowFocused]}>
+          <Ionicons name={icon} size={20} color={focused ? BRAND_COLOR : TEXT_MUTED} />
+          <TextInput
+            style={styles.input}
+            placeholderTextColor={TEXT_MUTED}
+            onFocus={() => setFocusedField(field)}
+            onBlur={() => setFocusedField(null)}
+            editable={!isLoading}
+            {...props}
+          />
+          {field === 'password' && (
+            <TouchableOpacity onPress={() => setShowPassword((s) => !s)} disabled={isLoading} hitSlop={8}>
+              <Ionicons
+                name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                size={20}
+                color={TEXT_MUTED}
+              />
+            </TouchableOpacity>
+          )}
         </View>
+      </View>
+    );
+  };
 
-        {/* Error Message */}
-        {error ? (
-          <View style={[styles.errorContainer, { backgroundColor: '#FFE5E5', borderColor: BRAND_COLOR }]}>
-            <Text style={[styles.errorText, { color: BRAND_COLOR }]}>⚠️ {error}</Text>
-          </View>
-        ) : null}
-
-        {/* Form */}
-        <View style={styles.form}>
-          {/* Email Input */}
-          <View
-            style={[
-              styles.inputContainer,
-              {
-                borderColor: focusedField === 'email' ? BRAND_COLOR : BORDER_COLOR,
-                backgroundColor: focusedField === 'email' ? '#FFFBFB' : SURFACE,
-              },
-            ]}
-          >
-            <Text style={styles.inputLabel}>Email</Text>
-            <TextInput
-              style={[styles.input, { color: TEXT_PRIMARY }]}
-              placeholder="your@email.com"
-              placeholderTextColor={TEXT_SECONDARY}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocusedField('email')}
-              onBlur={() => setFocusedField(null)}
-              editable={!isLoading}
-            />
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Brand */}
+          <View style={styles.header}>
+            <View style={styles.logoBadge}>
+              <Ionicons name="home" size={30} color={BRAND_COLOR} />
+            </View>
+            <Text style={styles.title}>Welcome back</Text>
+            <Text style={styles.subtitle}>Sign in to continue to Stayfinder</Text>
           </View>
 
-          {/* Password Input */}
-          <View
-            style={[
-              styles.inputContainer,
-              {
-                borderColor: focusedField === 'password' ? BRAND_COLOR : BORDER_COLOR,
-                backgroundColor: focusedField === 'password' ? '#FFFBFB' : SURFACE,
-              },
-            ]}
-          >
-            <View style={styles.passwordHeader}>
+          {/* Error */}
+          {error ? (
+            <View style={styles.errorContainer}>
+              <Ionicons name="alert-circle" size={18} color={BRAND_COLOR} />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
+
+          {/* Form */}
+          <View style={styles.form}>
+            {renderField('email', 'Email', 'mail-outline', {
+              placeholder: 'your@email.com',
+              keyboardType: 'email-address',
+              autoCapitalize: 'none',
+              autoComplete: 'email',
+              value: email,
+              onChangeText: setEmail,
+            })}
+
+            <View style={styles.passwordLabelRow}>
               <Text style={styles.inputLabel}>Password</Text>
               <Link href="/(auth)/forgot-password" asChild>
-                <TouchableOpacity disabled={isLoading}>
-                  <Text style={[styles.forgotLink, { color: BRAND_COLOR }]}>Forgot?</Text>
+                <TouchableOpacity disabled={isLoading} hitSlop={8}>
+                  <Text style={styles.forgotLink}>Forgot password?</Text>
                 </TouchableOpacity>
               </Link>
             </View>
-            <View style={styles.passwordInputWrapper}>
+            <View style={[styles.inputRow, focusedField === 'password' && styles.inputRowFocused]}>
+              <Ionicons
+                name="lock-closed-outline"
+                size={20}
+                color={focusedField === 'password' ? BRAND_COLOR : TEXT_MUTED}
+              />
               <TextInput
-                style={[styles.input, { color: TEXT_PRIMARY, flex: 1 }]}
+                style={styles.input}
                 placeholder="••••••••"
-                placeholderTextColor={TEXT_SECONDARY}
+                placeholderTextColor={TEXT_MUTED}
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
@@ -107,82 +136,148 @@ export default function LoginScreen() {
                 onBlur={() => setFocusedField(null)}
                 editable={!isLoading}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} disabled={isLoading}>
-                <Text style={styles.toggleText}>{showPassword ? '👁' : '👁‍🗨'}</Text>
+              <TouchableOpacity onPress={() => setShowPassword((s) => !s)} disabled={isLoading} hitSlop={8}>
+                <Ionicons
+                  name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color={TEXT_MUTED}
+                />
               </TouchableOpacity>
             </View>
+
+            {/* Primary */}
+            <TouchableOpacity
+              style={[styles.button, isLoading && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={isLoading}
+              activeOpacity={0.9}
+            >
+              <Text style={styles.buttonText}>{isLoading ? 'Signing in…' : 'Log In'}</Text>
+            </TouchableOpacity>
+
+            {/* Divider */}
+            <View style={styles.dividerContainer}>
+              <View style={styles.divider} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.divider} />
+            </View>
+
+            {/* Google */}
+            <TouchableOpacity
+              style={styles.googleButton}
+              onPress={handleLogin}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="logo-google" size={18} color="#4285F4" />
+              <Text style={styles.googleText}>Continue with Google</Text>
+            </TouchableOpacity>
           </View>
 
-          {/* Login Button */}
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: BRAND_COLOR, opacity: isLoading ? 0.7 : 1 }]}
-            onPress={handleLogin}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.buttonText}>{isLoading ? 'Signing in...' : 'Log In'}</Text>
-          </TouchableOpacity>
-
-          {/* Divider */}
-          <View style={styles.dividerContainer}>
-            <View style={[styles.divider, { backgroundColor: BORDER_COLOR }]} />
-            <Text style={[styles.dividerText, { color: TEXT_SECONDARY }]}>or</Text>
-            <View style={[styles.divider, { backgroundColor: BORDER_COLOR }]} />
-          </View>
-
-          {/* Google Button */}
-          <TouchableOpacity style={[styles.googleButton, { borderColor: BORDER_COLOR }]} disabled={isLoading}>
-            <Text style={styles.googleIcon}>🔍</Text>
-            <Text style={[styles.googleText, { color: TEXT_PRIMARY }]}>Continue with Google</Text>
-          </TouchableOpacity>
-
-          {/* Signup Link */}
+          {/* Footer */}
           <View style={styles.footer}>
-            <Text style={[styles.footerText, { color: TEXT_SECONDARY }]}>Don't have an account? </Text>
+            <Text style={styles.footerText}>Don't have an account? </Text>
             <Link href="/(auth)/signup" asChild>
-              <TouchableOpacity disabled={isLoading}>
-                <Text style={[styles.signupLink, { color: BRAND_COLOR }]}>Sign up</Text>
+              <TouchableOpacity disabled={isLoading} hitSlop={8}>
+                <Text style={styles.signupLink}>Sign up</Text>
               </TouchableOpacity>
             </Link>
           </View>
-        </View>
 
-        {/* Terms Footer */}
-        <Text style={[styles.terms, { color: TEXT_SECONDARY }]}>
-          By logging in, you agree to Stayfinder's Terms & Conditions
-        </Text>
-      </ScrollView>
+          <Text style={styles.terms}>
+            By logging in, you agree to Stayfinder's Terms & Conditions
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollContent: { paddingHorizontal: 24, paddingVertical: 40, minHeight: '100%' },
-  header: { marginBottom: 32, alignItems: 'center' },
-  logo: { fontSize: 56, marginBottom: 12 },
-  title: { fontSize: 28, fontWeight: '700', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 14, textAlign: 'center' },
-  errorContainer: { borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 20 },
-  errorText: { fontSize: 14, fontWeight: '500' },
-  form: { marginBottom: 32 },
-  inputContainer: { borderRadius: 16, borderWidth: 1.5, marginBottom: 16, padding: 16 },
-  inputLabel: { fontSize: 14, fontWeight: '600', color: '#222222', marginBottom: 8 },
-  input: { fontSize: 16, fontWeight: '400', minHeight: 40 },
-  passwordHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  passwordInputWrapper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  toggleText: { fontSize: 16 },
-  forgotLink: { fontSize: 14, fontWeight: '500' },
-  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 8, elevation: 3 },
-  buttonText: { color: 'white', fontSize: 16, fontWeight: '700' },
-  dividerContainer: { flexDirection: 'row', alignItems: 'center', marginVertical: 24, gap: 12 },
-  divider: { flex: 1, height: 1 },
-  dividerText: { fontSize: 14, fontWeight: '500' },
-  googleButton: { borderRadius: 12, borderWidth: 1.5, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  googleIcon: { fontSize: 18 },
-  googleText: { fontSize: 14, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 20 },
-  footerText: { fontSize: 14 },
-  signupLink: { fontSize: 14, fontWeight: '700' },
-  terms: { fontSize: 12, textAlign: 'center', marginTop: 24 },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  flex: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
+
+  header: { alignItems: 'center', marginBottom: 32 },
+  logoBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: BRAND_SOFT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  title: { fontSize: 28, fontWeight: '800', color: TEXT_PRIMARY, letterSpacing: -0.5 },
+  subtitle: { fontSize: 15, color: TEXT_SECONDARY, marginTop: 6 },
+
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: BRAND_SOFT,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 16,
+  },
+  errorText: { flex: 1, fontSize: 13.5, fontWeight: '500', color: BRAND_COLOR },
+
+  form: { gap: 16 },
+  fieldBlock: { gap: 8 },
+  inputLabel: { fontSize: 14, fontWeight: '600', color: TEXT_PRIMARY },
+  passwordLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  forgotLink: { fontSize: 13.5, fontWeight: '600', color: BRAND_COLOR },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    height: 56,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: BORDER_COLOR,
+    backgroundColor: SURFACE,
+  },
+  inputRowFocused: { borderColor: BRAND_COLOR, backgroundColor: '#FFFFFF' },
+  input: { flex: 1, fontSize: 16, color: TEXT_PRIMARY, padding: 0 },
+
+  button: {
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: BRAND_COLOR,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    shadowColor: BRAND_COLOR,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+
+  dividerContainer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
+  divider: { flex: 1, height: 1, backgroundColor: BORDER_COLOR },
+  dividerText: { fontSize: 13, fontWeight: '500', color: TEXT_MUTED },
+
+  googleButton: {
+    height: 56,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: BORDER_COLOR,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  googleText: { fontSize: 15, fontWeight: '600', color: TEXT_PRIMARY },
+
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 28 },
+  footerText: { fontSize: 14, color: TEXT_SECONDARY },
+  signupLink: { fontSize: 14, fontWeight: '700', color: BRAND_COLOR },
+
+  terms: { fontSize: 12, color: TEXT_MUTED, textAlign: 'center', marginTop: 'auto', paddingTop: 24 },
 });

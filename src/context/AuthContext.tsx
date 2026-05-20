@@ -1,4 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const USER_KEY = 'user';
+const EMAIL_KEY = 'userEmail';
 
 interface User {
   id: string;
@@ -9,10 +13,11 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   isLoading: boolean;
   login: (email: string, password: string, rememberMe: boolean) => Promise<void>;
   signup: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
 }
 
@@ -21,18 +26,23 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
-  // Initialize auth state from localStorage
+  // Hydrate auth state from device storage on mount
   React.useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
+    (async () => {
       try {
-        setUser(JSON.parse(storedUser));
+        const storedUser = await AsyncStorage.getItem(USER_KEY);
+        if (storedUser) {
+          setUser(JSON.parse(storedUser));
+        }
       } catch (error) {
-        console.error('Failed to parse stored user:', error);
-        localStorage.removeItem('user');
+        console.error('Failed to load stored user:', error);
+        await AsyncStorage.removeItem(USER_KEY);
+      } finally {
+        setIsInitializing(false);
       }
-    }
+    })();
   }, []);
 
   const login = useCallback(
@@ -50,10 +60,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         };
 
         setUser(newUser);
-        localStorage.setItem('user', JSON.stringify(newUser));
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
 
         if (rememberMe) {
-          localStorage.setItem('userEmail', email);
+          await AsyncStorage.setItem(EMAIL_KEY, email);
         }
       } catch (error) {
         throw new Error('Login failed. Please try again.');
@@ -79,7 +89,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         };
 
         setUser(newUser);
-        localStorage.setItem('user', JSON.stringify(newUser));
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
       } catch (error) {
         throw new Error('Signup failed. Please try again.');
       } finally {
@@ -89,10 +99,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     []
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     setUser(null);
-    localStorage.removeItem('user');
-    localStorage.removeItem('userEmail');
+    await AsyncStorage.multiRemove([USER_KEY, EMAIL_KEY]);
   }, []);
 
   const resetPassword = useCallback(
@@ -116,6 +125,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const value: AuthContextType = {
     user,
     isAuthenticated: !!user,
+    isInitializing,
     isLoading,
     login,
     signup,

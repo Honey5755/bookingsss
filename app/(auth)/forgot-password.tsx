@@ -20,13 +20,9 @@ export default function ForgotPasswordScreen() {
 
   const handleResetPassword = async () => {
     setError('');
-    if (!email) {
-      setError('Please enter your email');
-      return;
-    }
-
+    // Prototype: no validation — always proceed to the success state.
     try {
-      await resetPassword(email);
+      await resetPassword(email || 'guest@stayfinder.com');
       setSubmitted(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send reset email');

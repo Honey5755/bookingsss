@@ -3,10 +3,10 @@ import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useAppStore } from '../src/store/useAppStore';
-import { PrimaryButton } from '../src/components/PrimaryButton';
-import { colors, radius, spacing, typography } from '../src/theme/colors';
-import { formatDate } from '../src/utils/format';
+import { useAppStore } from '../../src/store/useAppStore';
+import { PrimaryButton } from '../../src/components/PrimaryButton';
+import { colors, radius, spacing, typography } from '../../src/theme/colors';
+import { formatDate } from '../../src/utils/format';
 
 export default function ConfirmationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

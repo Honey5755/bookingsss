@@ -1,42 +1,51 @@
 import React, { useEffect } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 function RootLayoutNav() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isInitializing } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const navigationState = useRootNavigationState();
 
   useEffect(() => {
-    if (isLoading) return;
+    // Wait until the root navigator is mounted and auth state is hydrated
+    if (!navigationState?.key || isInitializing) return;
 
-    const activeRoute = segments.join('/');
-    const isOnAuthRoute =
-      activeRoute === 'login' ||
-      activeRoute === 'signup' ||
-      activeRoute === 'forgot-password';
+    const inAuthGroup = segments[0] === '(auth)';
 
-    if (!isAuthenticated && !isOnAuthRoute) {
-      router.replace('/login');
-    } else if (isAuthenticated && isOnAuthRoute) {
-      router.replace('/');
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/(app)');
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isInitializing, segments, navigationState?.key, router]);
 
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator size="large" color="#FF385C" />
-      </View>
-    );
-  }
-
-  return <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />;
+  // Always render the navigator so it can mount; overlay a loader while hydrating
+  return (
+    <>
+      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+      {isInitializing && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="#FF385C" />
+        </View>
+      )}
+    </>
+  );
 }
+
+const styles = StyleSheet.create({
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+});
 
 export default function RootLayout() {
   return (

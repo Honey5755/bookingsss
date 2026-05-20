@@ -5,6 +5,7 @@ import {
   Image,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -12,11 +13,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useAppStore } from '../../src/store/useAppStore';
-import { PROPERTIES } from '../../src/data/properties';
-import { AMENITY_LABEL, AmenityIcon } from '../../src/components/AmenityIcon';
-import { PrimaryButton } from '../../src/components/PrimaryButton';
-import { colors, radius, spacing, typography } from '../../src/theme/colors';
+import { useAppStore } from '../../../src/store/useAppStore';
+import { PROPERTIES } from '../../../src/data/properties';
+import { AMENITY_LABEL, AmenityIcon } from '../../../src/components/AmenityIcon';
+import { PrimaryButton } from '../../../src/components/PrimaryButton';
+import { colors, radius, spacing, typography } from '../../../src/theme/colors';
 
 const { width } = Dimensions.get('window');
 
@@ -30,7 +31,15 @@ export default function PropertyDetailScreen() {
 
   const [activeImage, setActiveImage] = useState(0);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [favorite, setFavorite] = useState(false);
   const galleryRef = useRef<FlatList>(null);
+
+  const handleShare = () => {
+    if (!property) return;
+    Share.share({
+      message: `Check out ${property.title} in ${property.location} on Stayfinder — $${property.pricePerNight}/night`,
+    });
+  };
 
   if (!property) {
     return (
@@ -73,11 +82,15 @@ export default function PropertyDetailScreen() {
               <Ionicons name="arrow-back" size={20} color={colors.text} />
             </Pressable>
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Pressable style={styles.iconBtn}>
+              <Pressable onPress={handleShare} style={styles.iconBtn}>
                 <Ionicons name="share-outline" size={18} color={colors.text} />
               </Pressable>
-              <Pressable style={styles.iconBtn}>
-                <Ionicons name="heart-outline" size={18} color={colors.text} />
+              <Pressable onPress={() => setFavorite((f) => !f)} style={styles.iconBtn}>
+                <Ionicons
+                  name={favorite ? 'heart' : 'heart-outline'}
+                  size={18}
+                  color={favorite ? colors.primary : colors.text}
+                />
               </Pressable>
             </View>
           </SafeAreaView>
